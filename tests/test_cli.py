@@ -1,3 +1,6 @@
+from unittest.mock import Mock
+
+import pytest
 from typer.testing import CliRunner
 
 from calendar_glance_cli.cli import app
@@ -61,8 +64,32 @@ def test_agenda_command_allows_timezone_env_override(monkeypatch):
     assert '"timezone":"America/New_York"' in result.stdout
 
 
+@pytest.mark.parametrize("source", ["option", "environment", "local"])
+@pytest.mark.parametrize("zone", ["Invalid/Time_Zone", "/invalid-zone", "America"])
+def test_invalid_timezone_stops_before_building_the_service(monkeypatch, source, zone):
+    build = Mock()
+    monkeypatch.setattr("calendar_glance_cli.cli.build_service", build)
+    monkeypatch.setattr("calendar_glance_cli.cli.has_required_scope", lambda: True)
+    monkeypatch.delenv("CALENDAR_GLANCE_TIMEZONE", raising=False)
+    args = ["--output", "json", "agenda"]
+    if source == "option":
+        args.extend(["--timezone", zone])
+    elif source == "environment":
+        monkeypatch.setenv("CALENDAR_GLANCE_TIMEZONE", zone)
+    else:
+        monkeypatch.setattr("calendar_glance_cli.cli.get_localzone_name", lambda: zone)
+
+    result = CliRunner().invoke(app, args)
+
+    build.assert_not_called()
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert "--timezone" in result.stderr
+
+
 def test_missing_scope_explains_required_calendar_permission(monkeypatch):
     monkeypatch.setattr("calendar_glance_cli.cli.has_required_scope", lambda: False)
+    monkeypatch.setenv("CALENDAR_GLANCE_TIMEZONE", "Invalid/Time_Zone")
     runner = CliRunner()
 
     result = runner.invoke(app, ["agenda"])

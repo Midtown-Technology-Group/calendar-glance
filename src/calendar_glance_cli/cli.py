@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 import os
+from zoneinfo import ZoneInfoNotFoundError
 
 import typer
 from mtg_microsoft_auth import GraphAuthSession, GraphClient
 from tzlocal import get_localzone_name
 
-from calendar_glance_cli.config import REQUIRED_SCOPE, has_required_scope, load_auth_config
+from calendar_glance_cli.config import (
+    REQUIRED_SCOPE,
+    has_required_scope,
+    load_auth_config,
+)
 from calendar_glance_cli.output import OutputRenderer
 from calendar_glance_cli.repository import CalendarRepository
 from calendar_glance_cli.service import CalendarGlanceService
@@ -26,8 +31,12 @@ def build_service() -> CalendarGlanceService:
     return CalendarGlanceService(repo)
 
 
-def _renderer(output: str, timezone_name: str) -> OutputRenderer:
-    return OutputRenderer(mode=output, timezone_name=timezone_name)
+def _renderer(output: str, timezone_name: str | None) -> OutputRenderer:
+    try:
+        return OutputRenderer(mode=output, timezone_name=timezone_name or default_timezone())
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        typer.echo("Cannot load the agenda timezone. Try --timezone UTC.", err=True)
+        raise typer.Exit(code=1) from None
 
 
 def _require_scope() -> None:
@@ -62,8 +71,9 @@ def agenda(
     ),
 ) -> None:
     _require_scope()
+    renderer = _renderer(ctx.obj["output"], timezone_name)
     rows = build_service().agenda(days=days, limit=limit, calendar_name=calendar_name)
-    _renderer(ctx.obj["output"], timezone_name or default_timezone()).render_events(rows)
+    renderer.render_events(rows)
 
 
 def main() -> None:
