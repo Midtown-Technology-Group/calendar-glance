@@ -34,7 +34,7 @@ def build_service() -> CalendarGlanceService:
 def _renderer(output: str, timezone_name: str | None) -> OutputRenderer:
     try:
         return OutputRenderer(mode=output, timezone_name=timezone_name or default_timezone())
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):
         typer.echo("Cannot load the agenda timezone. Try --timezone UTC.", err=True)
         raise typer.Exit(code=1) from None
 

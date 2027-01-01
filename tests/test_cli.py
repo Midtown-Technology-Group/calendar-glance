@@ -65,7 +65,7 @@ def test_agenda_command_allows_timezone_env_override(monkeypatch):
 
 
 @pytest.mark.parametrize("source", ["option", "environment", "local"])
-@pytest.mark.parametrize("zone", ["Invalid/Time_Zone", "/invalid-zone"])
+@pytest.mark.parametrize("zone", ["Invalid/Time_Zone", "/invalid-zone", "America"])
 def test_invalid_timezone_stops_before_building_the_service(monkeypatch, source, zone):
     build = Mock()
     monkeypatch.setattr("calendar_glance_cli.cli.build_service", build)
