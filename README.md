@@ -24,6 +24,11 @@ This toy now shares the Midtown Graph token cache with the other local toys by d
 
 ## Usage
 
+Run `calendar-glance --help` to see output choices without opening a calendar.
+Place `--output` before `agenda`. The default is `interactive` (a table). Use
+`--output json` for scripts. An unsupported format exits with status 2 and
+lists the choices on stderr before any calendar access.
+
 ```powershell
 .\invoke.ps1 agenda --days 1
 .\invoke.ps1 agenda --calendar "Calendar" --days 7
