@@ -21,6 +21,39 @@ class FakeService:
         ]
 
 
+def test_output_help_lists_both_modes():
+    result = CliRunner().invoke(app, ["--help"])
+
+    assert result.exit_code == 0
+    assert "interactive" in result.stdout
+    assert "json" in result.stdout
+
+
+def test_invalid_output_stops_before_building_the_service(monkeypatch):
+    build = Mock(return_value=FakeService())
+    monkeypatch.setattr("calendar_glance_cli.cli.build_service", build)
+    monkeypatch.setenv("CALENDAR_GLANCE_SCOPES", "Calendars.Read")
+
+    result = CliRunner().invoke(app, ["--output", "jsno", "agenda", "--timezone", "UTC"])
+
+    build.assert_not_called()
+    assert result.exit_code == 2
+    assert result.stdout == ""
+    assert "interactive" in result.stderr
+    assert "json" in result.stderr
+
+
+@pytest.mark.parametrize("options", [[], ["-o", "interactive"]])
+def test_agenda_interactive_output(monkeypatch, options):
+    monkeypatch.setattr("calendar_glance_cli.cli.build_service", lambda: FakeService())
+
+    result = CliRunner().invoke(app, [*options, "agenda", "--timezone", "UTC"])
+
+    assert result.exit_code == 0
+    assert "Agenda" in result.stdout
+    assert "Weekly Review" in result.stdout
+
+
 def test_agenda_command_supports_json_output(monkeypatch):
     monkeypatch.setattr("calendar_glance_cli.cli.build_service", lambda: FakeService())
     monkeypatch.setattr("calendar_glance_cli.cli.get_localzone_name", lambda: "America/Indianapolis")

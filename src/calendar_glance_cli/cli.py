@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+from enum import Enum
+from typing import Annotated
 from zoneinfo import ZoneInfoNotFoundError
 
 import typer
@@ -49,12 +51,17 @@ def _require_scope() -> None:
     raise typer.Exit(code=2)
 
 
+class OutputMode(str, Enum):
+    INTERACTIVE = "interactive"
+    JSON = "json"
+
+
 @app.callback()
 def root(
     ctx: typer.Context,
-    output: str = typer.Option("interactive", "--output", "-o"),
+    output: Annotated[OutputMode, typer.Option("--output", "-o")] = OutputMode.INTERACTIVE,
 ) -> None:
-    ctx.obj = {"output": output}
+    ctx.obj = {"output": output.value}
 
 
 @app.command("agenda")
